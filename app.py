@@ -1,85 +1,74 @@
-from flask import Flask, request, jsonify, render_template
-from flask_sqlalchemy import SQLAlchemy
-from flask_cors import CORS
+from flask import Flask, render_template, request, redirect, url_for
 import os
-import logging
-from dotenv import load_dotenv
+from flask_sqlalchemy import SQLAlchemy
 
-load_dotenv()
 app = Flask(__name__)
 
-# Logging
-logging.basicConfig(level=logging.INFO, format='[%(asctime)s] %(levelname)s: %(message)s')
-logger = logging.getLogger(__name__)
-CORS(app)
+# Railway automatically injects DATABASE_URL when you add PostgreSQL
+# This handles both Railway's postgres:// and SQLAlchemy's postgresql:// format
+database_url = os.environ.get("DATABASE_URL")
+if database_url and database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
 
-# Database Configuration - Fix for Railway PostgreSQL
-database_url = os.environ.get('DATABASE_URL')
-if database_url and database_url.startswith('postgres://'):
-    database_url = database_url.replace('postgres://', 'postgresql://', 1)
-
-app.config['SQLALCHEMY_DATABASE_URI'] = database_url or 'sqlite:///app.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url or "sqlite:///gym.db"  # fallback for local testing
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-key-for-assignment")
 
 db = SQLAlchemy(app)
 
-# MODELS
-class User(db.Model):
-    __tablename__ = 'users'
+
+class GymSession(db.Model):
+    __tablename__ = "gym_sessions"
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(100), unique=True, nullable=False)
-    created_at = db.Column(db.DateTime, server_default=db.func.now())
-    posts = db.relationship('Post', backref='author', lazy=True)
+    session_name = db.Column(db.String(100), nullable=False)
+    trainer = db.Column(db.String(100), nullable=False)
+    time = db.Column(db.String(50), nullable=False)
 
-class Post(db.Model):
-    __tablename__ = 'posts'
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    title = db.Column(db.String(200), nullable=False)
-    content = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, server_default=db.func.now())
+    def __repr__(self):
+        return f"<Session {self.session_name}>"
 
-# Initialize database only once
-def init_db():
-    with app.app_context():
-        db.create_all()
-        # Add sample data if empty
-        if User.query.count() == 0:
-            sample_user = User(name='Alice Johnson', email='alice@example.com')
-            db.session.add(sample_user)
-            db.session.commit()
-            logger.info("Sample user added to database")
 
-# ROUTES
-@app.route('/')
-def home():
-    """Home page showing database content"""
-    users = User.query.all()
-    posts = Post.query.all()
-    return render_template('index.html', users=users, posts=posts)
+# Create tables + seed 3 default sessions (only once)
+with app.app_context():
+    db.create_all()
+    if GymSession.query.count() == 0:
+        default_sessions = [
+            {"session_name": "Yoga Flow", "trainer": "Emma Thompson", "time": "09:00 AM"},
+            {"session_name": "Weight Training", "trainer": "Mike Johnson", "time": "11:00 AM"},
+            {"session_name": "Cardio Blast", "trainer": "Sarah Lee", "time": "02:00 PM"},
+        ]
+        for data in default_sessions:
+            session = GymSession(**data)
+            db.session.add(session)
+        db.session.commit()
+        print("✅ Seeded 3 default gym sessions into PostgreSQL")
 
-@app.route('/health')
-def health():
-    """Health check endpoint"""
-    try:
-        db.session.execute('SELECT 1')
-        db_status = 'connected'
-    except Exception as e:
-        db_status = f'error: {str(e)}'
-    return jsonify({
-        'status': 'healthy',
-        'database': db_status,
-        'environment': 'Railway'
-    }), 200
 
-@app.route('/api/users', methods=['GET'])
-def get_users():
-    """API endpoint for users"""
-    users = User.query.all()
-    return jsonify([{'id': u.id, 'name': u.name, 'email': u.email} for u in users])
+@app.route("/")
+def index():
+    sessions = GymSession.query.all()
+    return render_template("index.html", sessions=sessions)
 
-if __name__ == '__main__':
-    init_db()
-    port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port, debug=False)
+
+@app.route("/add_session", methods=["POST"])
+def add_session():
+    new_session = GymSession(
+        session_name=request.form["session_name"],
+        trainer=request.form["trainer"],
+        time=request.form["time"],
+    )
+    db.session.add(new_session)
+    db.session.commit()
+    return redirect(url_for("index"))
+
+
+@app.route("/delete/<int:id>")
+def delete_session(id):
+    session_to_delete = GymSession.query.get_or_404(id)
+    db.session.delete(session_to_delete)
+    db.session.commit()
+    return redirect(url_for("index"))
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)

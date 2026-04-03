@@ -3,66 +3,117 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaaS Assignment - Railway Flask App</title>
+    <title>GymFlow • Live Sessions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.6; background: #f5f5f5; }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px; margin-bottom: 20px; text-align: center; }
-        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .status { display: inline-block; padding: 5px 10px; background: #10b981; color: white; border-radius: 5px; font-size: 12px; font-weight: bold; }
-        .user-item { border-left: 4px solid #667eea; margin-bottom: 10px; padding: 10px; background: #f9fafb; }
-        h2 { color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
-        .assignment-details { background: #eef2ff; padding: 15px; border-radius: 8px; }
-        code { background: #1f2937; color: #10b981; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap');
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .gym-gradient {
+            background: linear-gradient(135deg, #0f766e 0%, #164e63 100%);
+        }
     </style>
 </head>
-<body>
-    <div class="header">
-        <h1>🚀 Railway PaaS Deployment Assignment</h1>
-        <p>Flask Application with PostgreSQL Database</p>
-        <span class="status">✅ Database Connected</span>
-    </div>
-
-    <div class="card">
-        <h2>📊 Database Status</h2>
-        <p><strong>Connected to:</strong> Railway Managed PostgreSQL</p>
-        <p><strong>Total Users:</strong> {{ users|length }}</p>
-        <p><strong>Total Posts:</strong> {{ posts|length }}</p>
-    </div>
-
-    <div class="card">
-        <h2>👥 Registered Users</h2>
-        {% for user in users %}
-        <div class="user-item">
-            <strong>{{ user.name }}</strong><br>
-            📧 {{ user.email }}<br>
-            🆔 ID: {{ user.id }}
+<body class="bg-slate-950 text-slate-200">
+    <div class="max-w-6xl mx-auto px-6 py-12">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-12">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-teal-500 rounded-2xl flex items-center justify-center text-white text-2xl">🏋️</div>
+                <h1 class="text-4xl font-semibold tracking-tight">GymFlow</h1>
+            </div>
+            <div class="px-5 py-2 bg-teal-900/50 text-teal-300 text-sm font-medium rounded-3xl flex items-center gap-2">
+                <div class="w-2 h-2 bg-teal-400 rounded-full animate-pulse"></div>
+                3 sessions live right now
+            </div>
+            <a href="#add-form" 
+               class="px-6 py-3 bg-white text-slate-900 font-semibold rounded-3xl hover:bg-teal-400 hover:text-white transition-colors flex items-center gap-2">
+                <span>+</span> Add New Session
+            </a>
         </div>
-        {% else %}
-        <p>No users found. Add some via database console.</p>
-        {% endfor %}
-    </div>
 
-    <div class="card">
-        <h2>📝 Assignment Requirements Met</h2>
-        <div class="assignment-details">
-            <ul>
-                <li>✅ <strong>Deployment:</strong> Successfully deployed on Railway</li>
-                <li>✅ <strong>Database:</strong> PostgreSQL with SQLAlchemy ORM</li>
-                <li>✅ <strong>Environment:</strong> Configuration via Railway variables</li>
-                <li>✅ <strong>CI/CD:</strong> Auto-deploys on git push</li>
-                <li>✅ <strong>Monitoring:</strong> Railway logs and health endpoint</li>
-                <li>✅ <strong>Scaling:</strong> Railway auto-scales based on traffic</li>
-            </ul>
+        <h2 class="text-5xl font-semibold tracking-tighter text-center mb-4">Today's Available Sessions</h2>
+        <p class="text-slate-400 text-center text-xl mb-12">Book your spot • Simple • Powerful • Real-time</p>
+
+        <!-- Sessions Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="sessions-grid">
+            {% for session in sessions %}
+            <div class="card bg-white/10 backdrop-blur-xl border border-white/10 rounded-3xl p-8 flex flex-col h-full">
+                <div class="flex-1">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-teal-400/10 text-teal-300 text-xs font-medium rounded-2xl mb-6">
+                        {{ session.time }}
+                    </div>
+                    <h3 class="text-3xl font-semibold text-white mb-3">{{ session.session_name }}</h3>
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-8 h-8 bg-gradient-to-br from-teal-400 to-cyan-400 rounded-2xl flex items-center justify-center text-white text-xl">👟</div>
+                        <div>
+                            <p class="font-medium">{{ session.trainer }}</p>
+                            <p class="text-teal-300 text-sm">Certified Trainer</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between pt-6 border-t border-white/10">
+                    <a href="{{ url_for('delete_session', id=session.id) }}" 
+                       onclick="return confirm('Delete this session?')"
+                       class="text-red-400 hover:text-red-300 text-sm font-medium flex items-center gap-1">
+                        🗑️ Delete
+                    </a>
+                    <span class="text-emerald-400 text-sm font-medium">✅ Available</span>
+                </div>
+            </div>
+            {% endfor %}
         </div>
+
+        <!-- Add new session form -->
+        <div id="add-form" class="mt-20 bg-white/5 backdrop-blur-3xl border border-white/10 rounded-3xl p-10 max-w-2xl mx-auto">
+            <h3 class="text-2xl font-semibold mb-8 flex items-center gap-3">
+                <span class="text-3xl">➕</span> Add a new gym session
+            </h3>
+            <form method="POST" action="{{ url_for('add_session') }}" class="space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-slate-400 text-sm mb-2 font-medium">SESSION NAME</label>
+                        <input type="text" name="session_name" 
+                               class="w-full bg-white/10 border border-white/20 focus:border-teal-400 rounded-2xl px-6 py-5 text-lg outline-none text-white placeholder:text-slate-400"
+                               placeholder="e.g. HIIT Burn" required>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 text-sm mb-2 font-medium">TRAINER NAME</label>
+                        <input type="text" name="trainer" 
+                               class="w-full bg-white/10 border border-white/20 focus:border-teal-400 rounded-2xl px-6 py-5 text-lg outline-none text-white placeholder:text-slate-400"
+                               placeholder="e.g. Alex Rivera" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-sm mb-2 font-medium">TIME</label>
+                    <input type="text" name="time" 
+                           class="w-full bg-white/10 border border-white/20 focus:border-teal-400 rounded-2xl px-6 py-5 text-lg outline-none text-white placeholder:text-slate-400"
+                           placeholder="e.g. 07:30 AM" required>
+                </div>
+                <button type="submit"
+                        class="w-full py-6 bg-gradient-to-r from-teal-400 to-cyan-400 text-slate-950 font-semibold text-xl rounded-3xl hover:brightness-110 transition-all">
+                    Publish Session to GymFlow
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center text-slate-500 text-sm mt-16">
+            Built with Flask + Railway + PostgreSQL • Assignment ready
+        </p>
     </div>
 
-    <div class="card">
-        <h3>🔗 Useful Links</h3>
-        <ul>
-            <li><a href="/health">Health Check Endpoint</a> - Monitor app status</li>
-            <li><a href="/api/users">API Endpoint</a> - JSON user data</li>
-            <li><a href="https://railway.app" target="_blank">Railway Dashboard</a> - View logs and metrics</li>
-        </ul>
-    </div>
+    <script>
+        // Tailwind script already loaded
+        console.log('%c🚀 GymFlow deployed successfully on Railway!', 'color:#14b8a6;font-weight:600');
+    </script>
 </body>
 </html>
